@@ -333,6 +333,151 @@ function drawPortrait(ctx, url, centerX, bottomY, maxWidth, maxHeight) {
   return true;
 }
 
+function drawAnimatedPortrait(ctx, url, animName, frame, centerX, bottomY, maxWidth, maxHeight, flipH = false) {
+  const img = loadImage(url, url);
+  if (!img.complete || !img.naturalWidth) return false;
+  const ratio = Math.min(maxWidth / img.naturalWidth, maxHeight / img.naturalHeight);
+  const width = img.naturalWidth * ratio;
+  const height = img.naturalHeight * ratio;
+
+  let offX = 0;
+  let offY = 0;
+  let rot = 0;
+  let sx = 1.0;
+  let sy = 1.0;
+  let strikePower = 0.0;
+  let charging = false;
+
+  if (animName === "attack") {
+    const cyc = ((frame % 3) + 3) % 3;
+    if (cyc < 0.85) {
+      offX = 7;
+      rot = 0.18;
+      sx = 0.92;
+      sy = 1.08;
+      charging = true;
+    } else if (cyc < 2.25) {
+      offX = -22;
+      offY = -5;
+      rot = -0.28;
+      sx = 1.22;
+      sy = 1.12;
+      strikePower = 1.0;
+    } else {
+      offX = -8;
+      rot = -0.08;
+      sx = 1.05;
+      sy = 0.96;
+      strikePower = 0.35;
+    }
+  } else if (animName === "walk") {
+    const t = frame * 0.38;
+    offY = -Math.abs(Math.sin(t)) * 10;
+    rot = Math.sin(t) * 0.09;
+    sx = 1.0 + Math.cos(t * 2) * 0.045;
+    sy = 1.0 - Math.cos(t * 2) * 0.045;
+  } else if (animName === "kb") {
+    rot = 0.36 + Math.sin(frame * 0.9) * 0.12;
+    offX = 8 + Math.sin(frame * 2.1) * 4;
+    offY = -4;
+    sx = 0.94;
+    sy = 1.06;
+  } else {
+    const t = frame * 0.16;
+    sx = 1.0 - Math.sin(t) * 0.02;
+    sy = 1.0 + Math.sin(t) * 0.035;
+  }
+
+  ctx.save();
+  ctx.translate(centerX, bottomY);
+  if (flipH) ctx.scale(-1, 1);
+  ctx.translate(offX, offY);
+  ctx.rotate(rot);
+  ctx.scale(sx, sy);
+
+  // Subtle ground shadow
+  ctx.save();
+  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+  ctx.beginPath();
+  ctx.ellipse(0, -offY * 0.3, width * 0.38, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Character portrait anchored at bottom center
+  ctx.drawImage(img, -width / 2, -height, width, height);
+
+  // Eye charge glints during windup
+  if (charging) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const eyeY = -height * 0.56;
+    [-width * 0.14, width * 0.12].forEach(ex => {
+      const grad = ctx.createRadialGradient(ex, eyeY, 1, ex, eyeY, 12);
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+      grad.addColorStop(0.45, "rgba(255, 80, 120, 0.85)");
+      grad.addColorStop(1, "rgba(255, 40, 80, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY, 12, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // Twin eye laser beams + crescent shockwave slash on strike
+  if (strikePower > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = strikePower;
+
+    const eyeY = -height * 0.56;
+    const beamTargetX = -width * 1.15;
+    const beamTargetY = -height * 0.32;
+    [-width * 0.14, width * 0.12].forEach(ex => {
+      ctx.strokeStyle = "rgba(255, 45, 95, 0.85)";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(ex, eyeY);
+      ctx.lineTo(beamTargetX, beamTargetY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(ex, eyeY);
+      ctx.lineTo(beamTargetX, beamTargetY);
+      ctx.stroke();
+    });
+
+    ctx.strokeStyle = "rgba(255, 225, 90, 0.92)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(-width * 0.52, -height * 0.45, width * 0.58, Math.PI * 0.65, Math.PI * 1.35);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(-width * 0.62, -height * 0.45, width * 0.48, Math.PI * 0.72, Math.PI * 1.28);
+    ctx.stroke();
+
+    const grad = ctx.createRadialGradient(beamTargetX, beamTargetY, 2, beamTargetX, beamTargetY, 28);
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+    grad.addColorStop(0.4, "rgba(255, 210, 60, 0.75)");
+    grad.addColorStop(1, "rgba(255, 60, 100, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(beamTargetX, beamTargetY, 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+  return true;
+}
+
 function switchTab(tabName) {
   document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
   document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
@@ -775,7 +920,7 @@ function inspectCat(item) {
   if (nameEl) nameEl.textContent = `${item.name} (${formatMaxLevelLabel(item)})`;
 
   const animationControls = document.getElementById("formationAnimationControls");
-  if (animationControls) animationControls.style.display = item.portrait ? "none" : "flex";
+  if (animationControls) animationControls.style.display = "flex";
 
   let hitBreakdownHtml = "";
   if (Array.isArray(item.attack_hits) && item.attack_hits.length > 1) {
@@ -1094,7 +1239,8 @@ function renderFormationPreview() {
   ctx.stroke();
 
   if (inspectedItem.portrait) {
-    drawPortrait(ctx, inspectedItem.portrait, pCanvas.width / 2, 150, 190, 140);
+    const pFrame = formationPreviewAnim === "attack" ? previewFrame * 0.25 : previewFrame;
+    drawAnimatedPortrait(ctx, inspectedItem.portrait, formationPreviewAnim, pFrame, pCanvas.width / 2, 150, 175, 130, false);
     return;
   }
 
@@ -1527,7 +1673,7 @@ function onReceiveRoomState(st) {
           castleX: ev.castle_x || ev.start_x,
           team: ev.team || 0,
           age: 0,
-          maxLife: 28,
+          maxLife: 30,
         });
       } else if (ev.type === "wave_proc" || ev.type === "wave_attack") {
         const dir = ev.direction || (ev.end_x !== undefined && ev.start_x !== undefined ? (ev.end_x < ev.start_x ? -1 : 1) : -1);
@@ -2196,7 +2342,7 @@ function renderBattleScene() {
       const drawY = GROUND_Y + 4 + zOff + drawWorldY * worldScale;
       const uScale = (u.scale ? (u.scale / UNIT_RENDER_SCALE) : 1.0) * unitScale;
       if (u.portrait) {
-        drawPortrait(ctx, u.portrait, sx, drawY, 85 * uScale, 110 * uScale);
+        drawAnimatedPortrait(ctx, u.portrait, u.anim, drawAf, sx, drawY, 85 * uScale, 110 * uScale, u.team === TEAM_ENEMY);
       } else {
         renderSkeletalRig(ctx, u.rig, u.anim, drawAf, sx, drawY, uScale, flipH);
       }
@@ -2290,7 +2436,11 @@ function drawModularCatCastle(ctx, sx, isLeftTeam, cannonAnim, cannonRatio = 0, 
     let recoilX = 0;
     let liftOffset = 0;
     if (cannonAnim > 0) {
-      recoilX = cannonAnim > 24 && cannonAnim % 2 === 0 ? (isLeftTeam ? 4 : -4) : 0;
+      // Authentic backward turret recoil when firing (kick back on frames 32..20, then recover)
+      if (cannonAnim > 20) {
+        const kick = Math.round(((cannonAnim - 20) / 12.0) * 6 * cs);
+        recoilX = isLeftTeam ? -kick : kick;
+      }
     } else if (cannonRatio >= 1.0) {
       liftOffset = Math.round(Math.sin(clientTick * 0.2) * 1.5);
     }
@@ -2302,13 +2452,6 @@ function drawModularCatCastle(ctx, sx, isLeftTeam, cannonAnim, cannonRatio = 0, 
     // 3. Full Hanging Cat Paw Plaque (nyankoCastle_002_00.png is 128x128 at exact same origin GROUND_Y - bh)
     if (plaqueImg && plaqueImg.complete) {
       drawSubImage(ctx, plaqueImg, 0, 0, 128, 128, Math.round(castleCenterX - bw / 2), GROUND_Y - bh, bw, bh, isLeftTeam);
-    }
-    // 4. Muzzle flash ONLY while actively firing (cannonAnim > 16)
-    if (cannonAnim > 16 && beamImg && beamImg.complete) {
-      const mx = isLeftTeam ? castleCenterX + Math.round(38 * csRel) : castleCenterX - Math.round(38 * csRel);
-      const my = GROUND_Y - Math.round(169 * csRel) + liftOffset;
-      const mHalf = Math.round(55 * csRel);
-      drawSubImage(ctx, beamImg, 154, 157, 84, 84, mx - mHalf, my - mHalf, mHalf * 2, mHalf * 2);
     }
     return fcY;
   } else if (IMAGES.fc000 && IMAGES.fc000.complete) {
@@ -2468,14 +2611,15 @@ function renderCombatFX(ctx, worldToScreenX, worldScale = BATTLE_WORLD_SCALE, un
     }
   }
 
-  // 2. Cat Cannon Laser Beam & Sweeping Shockwave Explosion Pillars (nyankoCastle_001_00_00.png)
+  // 2. Cat Cannon Laser Beam, Ground Splash & Official 15-Segment Shockwave Pillars (nyankoCastle_001_00_00)
   const pillarCuts = [
-    [78, 156, 74, 41, 96, 54],
-    [1, 1, 74, 111, 96, 144],
-    [154, 23, 74, 131, 96, 170],
-    [2, 114, 74, 131, 96, 170],
-    [78, 23, 74, 131, 96, 170],
+    [78, 156, 74, 41, 74, 41],
+    [1, 1, 74, 111, 74, 111],
+    [154, 23, 74, 131, 74, 131],
+    [2, 114, 74, 131, 74, 131],
+    [78, 23, 74, 131, 74, 131],
   ];
+  const hasOfficialCannonRig = !!RIGS["fx_cannon_pillar"];
   for (let i = fxCannonBeams.length - 1; i >= 0; i--) {
     const cb = fxCannonBeams[i];
     const sSx = worldToScreenX(cb.startX);
@@ -2483,48 +2627,71 @@ function renderCombatFX(ctx, worldToScreenX, worldScale = BATTLE_WORLD_SCALE, un
     const isLeft = cb.team === TEAM_ENEMY;
     const cs = unitScale * CASTLE_NATIVE_SCALE;
     const cw = Math.round(128 * cs);
-    const cRel = CASTLE_NATIVE_SCALE * zScale;
     const castleCenterX = isLeft ? (cSx - cw * 0.36) : (cSx + cw * 0.36);
 
-    if (cb.age <= 12 && IMAGES.castle_beam && IMAGES.castle_beam.complete) {
-      const muzzleX = isLeft ? (castleCenterX + 38 * cRel) : (castleCenterX - 38 * cRel);
-      const muzzleY = GROUND_Y - 169 * cRel;
-      const mHalf = 55 * cRel;
-      const hitY = GROUND_Y - 10 * zScale;
+    // Exact barrel mouth in nyankoCastle_000_00.png (128x256): x=26 (-38 from center), y=128 from bottom
+    const muzzleX = isLeft ? (castleCenterX + 38 * cs) : (castleCenterX - 38 * cs);
+    const muzzleY = GROUND_Y - 128 * cs;
+
+    if (cb.age <= 14 && IMAGES.castle_beam && IMAGES.castle_beam.complete) {
+      const hitY = GROUND_Y - 6 * zScale;
       const dx = sSx - muzzleX;
       const dy = hitY - muzzleY;
-      const beamLen = Math.max(20, Math.hypot(dx, dy));
+      const beamLen = Math.max(16, Math.hypot(dx, dy));
       const beamAngle = Math.atan2(dy, dx);
-      const beamFade = cb.age > 8 ? Math.max(0.2, 1.0 - (cb.age - 8) / 5.0) : 1.0;
+      const beamFade = cb.age > 9 ? Math.max(0.0, 1.0 - (cb.age - 9) / 5.0) : 1.0;
 
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = beamFade;
-      // Diagonal laser beam from turret muzzle straight to ground impact point
-      ctx.translate(muzzleX, muzzleY);
-      ctx.rotate(beamAngle);
-      ctx.drawImage(IMAGES.castle_beam, 145, 249, 110, 6, 0, -11 * zScale, beamLen, 22 * zScale);
-      ctx.restore();
+      // Diagonal pink-white laser beam from exact barrel mouth to ground impact point (startX)
+      if (cb.age >= 1) {
+        const beamGrow = Math.min(1.0, cb.age / 2.0);
+        const beamH = (16 + Math.sin(cb.age * 1.4) * 3) * cs;
+        ctx.save();
+        ctx.globalAlpha = beamFade;
+        ctx.translate(muzzleX, muzzleY);
+        ctx.rotate(beamAngle);
+        ctx.drawImage(IMAGES.castle_beam, 145, 249, 110, 6, 0, -beamH * 0.5, beamLen * beamGrow, beamH);
+        ctx.restore();
 
+        // Official ground impact splash (cuts 5 & 6: 77,1,53,20 / 132,1,53,20)
+        const spX = cb.age % 4 < 2 ? 77 : 132;
+        const spW = 68 * cs;
+        const spH = 26 * cs;
+        ctx.save();
+        ctx.globalAlpha = beamFade;
+        drawSubImage(ctx, IMAGES.castle_beam, spX, 1, 53, 20, sSx - spW * 0.5, GROUND_Y - spH + 4 * zScale, spW, spH, isLeft);
+        ctx.restore();
+      }
+
+      // Official muzzle energy orb (cut 7: 154,157,84,84) centered precisely inside the barrel mouth
+      const pulse = cb.age < 3 ? (0.55 + cb.age * 0.2) : (1.0 + Math.sin(cb.age * 1.5) * 0.12);
+      const mHalf = 38 * cs * pulse;
       ctx.save();
       ctx.globalAlpha = beamFade;
       drawSubImage(ctx, IMAGES.castle_beam, 154, 157, 84, 84, muzzleX - mHalf, muzzleY - mHalf, mHalf * 2, mHalf * 2);
       ctx.restore();
     }
+
+    // Native 0x4c5e0c: up to 15 sequential shockwave pillars sweeping across cannon_range over 14 frames
     const dist = Math.abs(cb.endX - cb.startX);
     const dir = cb.endX < cb.startX ? -1 : 1;
-    const stepDu = 95.0; // Tightly-spaced authentic shockwave pillars matching 14f wavefront
-    const count = Math.max(1, Math.floor(dist / stepDu) + 1);
+    const count = Math.max(1, Math.min(15, Math.round(dist / 100.0) + 1));
+    const pillarScale = unitScale * 1.55;
     for (let p = 0; p < count; p++) {
-      const trig = Math.floor((p / Math.max(1, count - 1)) * 14);
+      const trig = 2 + Math.floor((p / Math.max(1, count - 1)) * 14);
       const lAge = cb.age - trig;
-      if (lAge >= 0 && lAge < 12 && IMAGES.castle_beam && IMAGES.castle_beam.complete) {
-        const psx = worldToScreenX(cb.startX + dir * Math.min(dist, p * stepDu));
-        const cIdx = Math.min(pillarCuts.length - 1, Math.floor(lAge / 2));
-        const pc = pillarCuts[cIdx];
-        const pw = pc[4] * zScale;
-        const ph = pc[5] * zScale;
-        drawSubImage(ctx, IMAGES.castle_beam, pc[0], pc[1], pc[2], pc[3], psx - pw / 2, GROUND_Y - ph + 8 * zScale, pw, ph);
+      if (lAge >= 0 && lAge < 10) {
+        const frac = count === 1 ? 0 : p / (count - 1);
+        const psx = worldToScreenX(cb.startX + dir * dist * frac);
+        if (psx < -160 || psx > SCREEN_W + 160) continue;
+        if (hasOfficialCannonRig) {
+          renderSkeletalRig(ctx, "fx_cannon_pillar", "play", lAge, psx, GROUND_Y + 6 * zScale, pillarScale, isLeft);
+        } else if (IMAGES.castle_beam && IMAGES.castle_beam.complete) {
+          const cIdx = Math.min(pillarCuts.length - 1, Math.floor(lAge / 2));
+          const pc = pillarCuts[cIdx];
+          const pw = pc[4] * pillarScale;
+          const ph = pc[5] * pillarScale;
+          drawSubImage(ctx, IMAGES.castle_beam, pc[0], pc[1], pc[2], pc[3], psx - pw / 2, GROUND_Y - ph + 6 * zScale, pw, ph);
+        }
       }
     }
   }
@@ -3264,6 +3431,9 @@ function renderLoop(now = performance.now()) {
     });
   }
 
+  if (!lastTickTime || (now - lastTickTime) > 250) {
+    lastTickTime = now;
+  }
   const elapsed = now - lastTickTime;
   if (elapsed >= FRAME_MS_30FPS) {
     const ticks = Math.min(4, Math.floor(elapsed / FRAME_MS_30FPS));

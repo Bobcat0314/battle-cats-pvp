@@ -1,0 +1,25 @@
+{
+  "id": "custom_cyber_hero",
+  "name": "賽博戰神貓",
+  "base_rig": "000_s",
+  "scale": 10.125,
+  "is_area_attack": true,
+  "hp": 15000000,
+  "ap": 2800,
+  "range": 280,
+  "speed": 2800,
+  "cost": 300,
+  "cd_frames": 60,
+  "kb_count": 3,
+  "pre_atk_frames": 10,
+  "tba_frames": 20,
+  "attack_anim_frames": 15,
+  "abilities": {
+    "wave_prob": 100,
+    "wave_lvl": 70,
+    "crit_prob": 100,
+    "freeze_prob": 50,
+    "freeze_frames": 60
+  },
+  "key": "custom_cyber_hero"
+}

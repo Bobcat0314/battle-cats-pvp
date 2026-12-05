@@ -680,6 +680,7 @@ class RoomManager:
             ("fx_explosion_e", "skill_explosion_e.mamodel", "skill022.imgcut", "skill022.png", {"start": "skill_explosion00.maanim", "blast": "skill_explosion01.maanim", "end": "skill_explosion02.maanim"}),
             ("fx_wavestop", "skill_wave_stop.mamodel", "skill000.imgcut", "skill000.png", {"play": "skill_wave_stop.maanim"}),
             ("fx_wavestop_e", "skill_wave_stop_e.mamodel", "skill000.imgcut", "skill000.png", {"play": "skill_wave_stop_e.maanim"}),
+            ("fx_cannon_pillar", "nyankoCastle_001_00_00.mamodel", "nyankoCastle_001_00_00.imgcut", "nyankoCastle_001_00_00.png", {"play": "nyankoCastle_001_00_00.maanim"}),
         ]
         for fx_code, m_fn, c_fn, p_fn, a_map in skill_fx_specs:
             r = serialize_skill_rig_to_dict(ASSET_DIR, fx_code, m_fn, c_fn, p_fn, a_map)

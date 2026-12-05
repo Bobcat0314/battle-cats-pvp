@@ -1,0 +1,25 @@
+{
+  "id": "custom_Handsomeboy",
+  "name": "lingogoogol",
+  "base_rig": "001_s",
+  "scale": 1.125,
+  "is_area_attack": true,
+  "hp": 1500000,
+  "ap": 2800000,
+  "range": 1,
+  "speed": 10,
+  "cost": 450,
+  "cd_frames": 1,
+  "kb_count": 3,
+  "pre_atk_frames": 10,
+  "tba_frames": 20,
+  "attack_anim_frames": 15,
+  "abilities": {
+    "wave_prob": 100,
+    "wave_lvl": 3,
+    "crit_prob": 35,
+    "freeze_prob": 50,
+    "freeze_frames": 60
+  },
+  "key": "custom_Handsomeboy"
+}
